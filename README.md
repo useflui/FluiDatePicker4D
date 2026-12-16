@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/FLUI-logo.png" alt="FLUI DatePicker 4D Logo" width="280">
+</p>
+
 <h1 align="center">FluiDatePicker4D</h1>
 
 <p align="center">
