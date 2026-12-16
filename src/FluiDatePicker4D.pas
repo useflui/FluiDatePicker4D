@@ -1,4 +1,4 @@
-unit FluiDatePicker4D;
+﻿unit FluiDatePicker4D;
 
 interface
 
@@ -500,7 +500,12 @@ begin
     if LFamily.GetLastStatus <> Ok then
     begin
       LFamily.Free;
-      LFamily := TGPFontFamily.GenericSansSerif;
+      LFamily := TGPFontFamily.Create('Segoe UI');
+      if LFamily.GetLastStatus <> Ok then
+      begin
+        LFamily.Free;
+        LFamily := TGPFontFamily.GenericSansSerif;
+      end;
     end;
 
     LFont := TGPFont.Create(LFamily, AFontSizePt, AFontStyle, UnitPoint);
@@ -1984,7 +1989,7 @@ begin
   Cursor := crHandPoint;
 
   // Defaults
-  Font.Name := 'Segoe UI';
+  Font.Name := 'Google Sans';
   Font.Size := 9;
   Font.Color := FLUI_ZINC_900;
 
@@ -2017,7 +2022,7 @@ begin
   FLabelCaption := '';
   FLabelSpacing := 4;
   FLabelFont := TFont.Create;
-  FLabelFont.Name := 'Segoe UI';
+  FLabelFont.Name := 'Google Sans';
   FLabelFont.Size := 9;
   FLabelFont.Color := FLUI_ZINC_900;
   FLabelFont.Style := [fsBold];
@@ -2027,7 +2032,7 @@ begin
   FEnabledHelperText := False;
   FHelperTextAlignment := taLeftJustify;
   FHelperTextFont := TFont.Create;
-  FHelperTextFont.Name := 'Segoe UI';
+  FHelperTextFont.Name := 'Google Sans';
   FHelperTextFont.Size := 8;
   FHelperTextFont.Color := FLUI_ZINC_500;
   FHelperTextFont.OnChange := SubFontChanged;
