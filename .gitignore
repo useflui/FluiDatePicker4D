@@ -37,5 +37,6 @@ Thumbs.db
 *.tmp
 *.bak
 
-# Keep compiled component package resource
+# Keep compiled component & demo resources
 !FluiDatePicker4D.res
+!demo/DemoDatePicker.res
