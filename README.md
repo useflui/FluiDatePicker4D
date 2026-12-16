@@ -206,6 +206,10 @@ end;
 
 ## 🖥️ Projeto Demo
 
+<p align="center">
+  <img src="assets/demo-preview.png" alt="Demonstração interativa do FluiDatePicker4D" width="820">
+</p>
+
 O repositório inclui uma aplicação VCL interativa em [`demo/`](demo/):
 
 - Demonstra simultaneamente os 3 modos (`dpmSingle`, `dpmRange`, `dpmDateTime`).
