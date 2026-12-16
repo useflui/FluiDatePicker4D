@@ -1,4 +1,4 @@
-unit UFormDemo;
+﻿unit UFormDemo;
 
 interface
 
@@ -16,45 +16,94 @@ uses
   Vcl.Dialogs,
   Vcl.StdCtrls,
   Vcl.ExtCtrls,
+  Vcl.ComCtrls,
+  Vcl.Imaging.pngimage,
   FluiDatePicker4D;
 
 type
   TFormDemo = class(TForm)
-    PanelHeader: TPanel;
-    LblTitle: TLabel;
-    LblSubtitle: TLabel;
-    PanelLeft: TPanel;
-    PanelRight: TPanel;
-    GroupOptions: TGroupBox;
-    ChkDisableWeekends: TCheckBox;
-    ChkMinMax: TCheckBox;
-    ChkCustomDisable15: TCheckBox;
-    ChkStartMonday: TCheckBox;
-    ChkAllowNull: TCheckBox;
-    LblTheme: TLabel;
-    CmbTheme: TComboBox;
-    BtnSetToday: TButton;
-    BtnClearAll: TButton;
-    BtnClearLog: TButton;
-    LblLogTitle: TLabel;
+    imgFlui: TImage;
+    lbTitleSettings: TLabel;
+    ScrollBox1: TScrollBox;
+    gbBasico: TGroupBox;
+    lblMode: TLabel;
+    cbbMode: TComboBox;
+    lbTitleRounding: TLabel;
+    tbarRounding: TTrackBar;
+    lbTitlePopupRounding: TLabel;
+    tbarPopupRounding: TTrackBar;
+    lblFirstDay: TLabel;
+    cbbFirstDay: TComboBox;
+    lblIconPos: TLabel;
+    cbbIconPos: TComboBox;
+    chkShowIcon: TCheckBox;
+    gbCores: TGroupBox;
+    lblTheme: TLabel;
+    cbbTheme: TComboBox;
+    lblBgColor: TLabel;
+    cbBgColor: TColorBox;
+    lblBorderColor: TLabel;
+    cbBorderColor: TColorBox;
+    lblFocusedColor: TLabel;
+    cbFocusedColor: TColorBox;
+    lblAccentColor: TLabel;
+    cbAccentColor: TColorBox;
+    gbRestricoes: TGroupBox;
+    chkDisableWeekends: TCheckBox;
+    chkMinMax: TCheckBox;
+    chkCustomDisable15: TCheckBox;
+    chkAllowNull: TCheckBox;
+    chkReadOnly: TCheckBox;
+    gbTextos: TGroupBox;
+    lblLabelCaption: TLabel;
+    edtLabelCaption: TEdit;
+    lblPlaceholder: TLabel;
+    edtPlaceholder: TEdit;
+    chkHelperVisible: TCheckBox;
+    edtHelperText: TEdit;
+    lblHelperAlign: TLabel;
+    cbbHelperAlign: TComboBox;
+    gbAcoes: TGroupBox;
+    btnSetToday: TButton;
+    btnClearAll: TButton;
+    btnOpenPopup: TButton;
+    pnlPreviewContainer: TPanel;
+    lblPreviewTitle: TLabel;
+    lblShowcaseTitle: TLabel;
+    lblLogTitle: TLabel;
+    btnClearLog: TButton;
     MemoLog: TMemo;
     procedure FormCreate(Sender: TObject);
-    procedure ChkDisableWeekendsClick(Sender: TObject);
-    procedure ChkMinMaxClick(Sender: TObject);
-    procedure ChkCustomDisable15Click(Sender: TObject);
-    procedure ChkStartMondayClick(Sender: TObject);
-    procedure ChkAllowNullClick(Sender: TObject);
-    procedure CmbThemeChange(Sender: TObject);
-    procedure BtnSetTodayClick(Sender: TObject);
-    procedure BtnClearAllClick(Sender: TObject);
-    procedure BtnClearLogClick(Sender: TObject);
+    procedure FormDestroy(Sender: TObject);
+    procedure cbbModeChange(Sender: TObject);
+    procedure tbarRoundingChange(Sender: TObject);
+    procedure tbarPopupRoundingChange(Sender: TObject);
+    procedure cbbFirstDayChange(Sender: TObject);
+    procedure IconConfigChange(Sender: TObject);
+    procedure cbbThemeChange(Sender: TObject);
+    procedure ColorConfigChange(Sender: TObject);
+    procedure RestrictionsChange(Sender: TObject);
+    procedure TextConfigChange(Sender: TObject);
+    procedure btnSetTodayClick(Sender: TObject);
+    procedure btnClearAllClick(Sender: TObject);
+    procedure btnOpenPopupClick(Sender: TObject);
+    procedure btnClearLogClick(Sender: TObject);
   private
-    FPickerSingle: TFluiDatePicker;
-    FPickerRange: TFluiDatePicker;
-    FPickerDateTime: TFluiDatePicker;
-    procedure CreatePickers;
-    procedure ApplyTheme(AIndex: Integer);
+    FLoadedFontPath: string;
+    FUpdatingControls: Boolean;
+    FFluiDatePickerPREVIEW: TFluiDatePicker;
+    FPickerRangeQuick: TFluiDatePicker;
+    FPickerDateTimeQuick: TFluiDatePicker;
+
+    procedure RegisterGoogleSansFont;
+    procedure UnregisterGoogleSansFont;
+    procedure LoadFluiLogo;
+    procedure CreatePreviewPickers;
+    procedure SyncControlsFromPreview;
+    procedure ApplyThemePreset(AIndex: Integer);
+    procedure ApplyFontRecursive(AParent: TWinControl; const AFontName: string);
     procedure LogEvent(const AText: string);
+
     procedure PickerChange(Sender: TObject);
     procedure PickerRangeChange(Sender: TObject; AStartDate, AEndDate: TDateTime);
     procedure PickerPopupOpen(Sender: TObject);
@@ -81,89 +130,245 @@ const
   COLOR_VIOLET_600 = TColor($00ED3A7C);
   COLOR_VIOLET_50  = TColor($00FFF5F5);
 
+  GOOGLE_SANS_FILE = 'GoogleSans-VariableFont_GRAD,opsz,wght.ttf';
+
+procedure TFormDemo.RegisterGoogleSansFont;
+var
+  LBaseDir: string;
+  LCandidates: array[0..3] of string;
+  I: Integer;
+begin
+  FLoadedFontPath := '';
+  LBaseDir := ExtractFilePath(ParamStr(0));
+  LCandidates[0] := LBaseDir + 'fonts-style\' + GOOGLE_SANS_FILE;
+  LCandidates[1] := ExpandFileName(LBaseDir + '..\fonts-style\' + GOOGLE_SANS_FILE);
+  LCandidates[2] := ExpandFileName(LBaseDir + '..\..\fonts-style\' + GOOGLE_SANS_FILE);
+  LCandidates[3] := ExpandFileName(LBaseDir + '..\..\..\fonts-style\' + GOOGLE_SANS_FILE);
+
+  for I := Low(LCandidates) to High(LCandidates) do
+  begin
+    if FileExists(LCandidates[I]) then
+    begin
+      if AddFontResourceEx(PChar(LCandidates[I]), FR_PRIVATE, nil) > 0 then
+      begin
+        FLoadedFontPath := LCandidates[I];
+        Break;
+      end;
+    end;
+  end;
+end;
+
+procedure TFormDemo.UnregisterGoogleSansFont;
+begin
+  if FLoadedFontPath <> '' then
+  begin
+    RemoveFontResourceEx(PChar(FLoadedFontPath), FR_PRIVATE, nil);
+    FLoadedFontPath := '';
+  end;
+end;
+
+procedure TFormDemo.LoadFluiLogo;
+var
+  LStream: TResourceStream;
+  LPng: TPngImage;
+  LBaseDir: string;
+  LCandidates: array[0..3] of string;
+  I: Integer;
+begin
+  // Prioriza o recurso RCDATA embutido no executável
+  if FindResource(HInstance, 'FLUI_LOGO', RT_RCDATA) <> 0 then
+  begin
+    LStream := TResourceStream.Create(HInstance, 'FLUI_LOGO', RT_RCDATA);
+    try
+      LPng := TPngImage.Create;
+      try
+        LPng.LoadFromStream(LStream);
+        imgFlui.Picture.Assign(LPng);
+        Exit;
+      finally
+        LPng.Free;
+      end;
+    finally
+      LStream.Free;
+    end;
+  end;
+
+  // Fallback para arquivo em disco
+  LBaseDir := ExtractFilePath(ParamStr(0));
+  LCandidates[0] := LBaseDir + 'assets\FLUI-logo.png';
+  LCandidates[1] := ExpandFileName(LBaseDir + '..\assets\FLUI-logo.png');
+  LCandidates[2] := ExpandFileName(LBaseDir + '..\..\assets\FLUI-logo.png');
+  LCandidates[3] := ExpandFileName(LBaseDir + '..\..\..\assets\FLUI-logo.png');
+
+  for I := Low(LCandidates) to High(LCandidates) do
+  begin
+    if FileExists(LCandidates[I]) then
+    begin
+      imgFlui.Picture.LoadFromFile(LCandidates[I]);
+      Exit;
+    end;
+  end;
+end;
+
+type
+  TControlAccess = class(TControl);
+
+procedure TFormDemo.ApplyFontRecursive(AParent: TWinControl; const AFontName: string);
+var
+  I: Integer;
+  LCtrl: TControl;
+begin
+  for I := 0 to AParent.ControlCount - 1 do
+  begin
+    LCtrl := AParent.Controls[I];
+    if LCtrl = MemoLog then
+      Continue;
+    if LCtrl is TWinControl then
+      ApplyFontRecursive(TWinControl(LCtrl), AFontName);
+  end;
+  if (AParent <> MemoLog) and (TControlAccess(AParent).Font.Name <> AFontName) then
+    TControlAccess(AParent).Font.Name := AFontName;
+end;
+
 procedure TFormDemo.FormCreate(Sender: TObject);
 begin
-  Color := TColor($00FAFAFA);
-  PanelLeft.Color := clWhite;
-  PanelRight.Color := TColor($00FAFAFA);
-  PanelHeader.Color := COLOR_ZINC_900;
-  LblTitle.Font.Color := clWhite;
-  LblSubtitle.Font.Color := TColor($00D8D4D4);
+  FUpdatingControls := True;
+  try
+    RegisterGoogleSansFont;
+    LoadFluiLogo;
 
-  CmbTheme.Items.Clear;
-  CmbTheme.Items.Add('Zinc Dark (UIAble Padrão)');
-  CmbTheme.Items.Add('Ocean Blue');
-  CmbTheme.Items.Add('Emerald Green');
-  CmbTheme.Items.Add('Violet Accent');
-  CmbTheme.ItemIndex := 0;
+    Font.Name := 'Google Sans';
+    ApplyFontRecursive(Self, 'Google Sans');
 
-  CreatePickers;
-  LogEvent('Demo FluiDatePicker4D inicializada. Teste os 3 modos ao lado.');
+    CreatePreviewPickers;
+    SyncControlsFromPreview;
+  finally
+    FUpdatingControls := False;
+  end;
+
+  LogEvent('Demo FluiDatePicker4D pronta. Ajuste as propriedades à esquerda e teste a pré-visualização.');
 end;
 
-procedure TFormDemo.CreatePickers;
+procedure TFormDemo.FormDestroy(Sender: TObject);
 begin
-  // 1. Single Mode
-  FPickerSingle := TFluiDatePicker.Create(Self);
-  FPickerSingle.Parent := PanelLeft;
-  FPickerSingle.Name := 'PickerSingle';
-  FPickerSingle.SetBounds(28, 28, 340, 82);
-  FPickerSingle.Mode := dpmSingle;
-  FPickerSingle.LabelCaption := '1. Seleção Única (dpmSingle)';
-  FPickerSingle.Placeholder := 'Selecione uma data...';
-  FPickerSingle.EnabledHelperText := True;
-  FPickerSingle.HelperText := 'Clique no título do mês/ano para navegação rápida.';
-  FPickerSingle.IconPosition := cipLeft;
-  FPickerSingle.AllowNull := True;
-  FPickerSingle.OnChange := PickerChange;
-  FPickerSingle.OnPopupOpen := PickerPopupOpen;
-  FPickerSingle.OnPopupClose := PickerPopupClose;
-  FPickerSingle.OnDateDisabled := PickerDateDisabled;
-
-  // 2. Range Mode
-  FPickerRange := TFluiDatePicker.Create(Self);
-  FPickerRange.Parent := PanelLeft;
-  FPickerRange.Name := 'PickerRange';
-  FPickerRange.SetBounds(28, 134, 340, 82);
-  FPickerRange.Mode := dpmRange;
-  FPickerRange.LabelCaption := '2. Intervalo de Datas (dpmRange)';
-  FPickerRange.Placeholder := 'Data inicial - Data final';
-  FPickerRange.EnabledHelperText := True;
-  FPickerRange.HelperText := 'Dois cliques: primeiro início, depois fim do período.';
-  FPickerRange.IconPosition := cipRight;
-  FPickerRange.AllowNull := True;
-  FPickerRange.FocusedColor := COLOR_BLUE_600;
-  FPickerRange.AccentColor := COLOR_BLUE_600;
-  FPickerRange.RangeFillColor := COLOR_BLUE_50;
-  FPickerRange.OnChange := PickerChange;
-  FPickerRange.OnRangeChange := PickerRangeChange;
-  FPickerRange.OnPopupOpen := PickerPopupOpen;
-  FPickerRange.OnPopupClose := PickerPopupClose;
-  FPickerRange.OnDateDisabled := PickerDateDisabled;
-
-  // 3. DateTime Mode
-  FPickerDateTime := TFluiDatePicker.Create(Self);
-  FPickerDateTime.Parent := PanelLeft;
-  FPickerDateTime.Name := 'PickerDateTime';
-  FPickerDateTime.SetBounds(28, 240, 340, 82);
-  FPickerDateTime.Mode := dpmDateTime;
-  FPickerDateTime.LabelCaption := '3. Data e Hora (dpmDateTime)';
-  FPickerDateTime.Placeholder := 'Selecione data e horário...';
-  FPickerDateTime.EnabledHelperText := True;
-  FPickerDateTime.HelperText := 'Use +/- ou scroll do mouse na hora/minuto e clique em Aplicar.';
-  FPickerDateTime.IconPosition := cipLeft;
-  FPickerDateTime.AllowNull := True;
-  FPickerDateTime.FocusedColor := COLOR_EMERALD;
-  FPickerDateTime.AccentColor := COLOR_EMERALD;
-  FPickerDateTime.TodayRingColor := COLOR_EMERALD;
-  FPickerDateTime.Date := Now;
-  FPickerDateTime.OnChange := PickerChange;
-  FPickerDateTime.OnPopupOpen := PickerPopupOpen;
-  FPickerDateTime.OnPopupClose := PickerPopupClose;
-  FPickerDateTime.OnDateDisabled := PickerDateDisabled;
+  UnregisterGoogleSansFont;
 end;
 
-procedure TFormDemo.ApplyTheme(AIndex: Integer);
+procedure TFormDemo.CreatePreviewPickers;
+begin
+  // Componente principal de pré-visualização (controlado pelas props da barra lateral)
+  FFluiDatePickerPREVIEW := TFluiDatePicker.Create(Self);
+  FFluiDatePickerPREVIEW.Parent := pnlPreviewContainer;
+  FFluiDatePickerPREVIEW.Name := 'FluiDatePickerPREVIEW';
+  FFluiDatePickerPREVIEW.SetBounds(40, 62, 410, 88);
+  FFluiDatePickerPREVIEW.Anchors := [akLeft, akTop, akRight];
+  FFluiDatePickerPREVIEW.ParentColor := True;
+  FFluiDatePickerPREVIEW.Font.Name := 'Google Sans';
+  FFluiDatePickerPREVIEW.Font.Size := 10;
+  FFluiDatePickerPREVIEW.LabelFont.Name := 'Google Sans';
+  FFluiDatePickerPREVIEW.LabelFont.Size := 9;
+  FFluiDatePickerPREVIEW.LabelFont.Style := [fsBold];
+  FFluiDatePickerPREVIEW.HelperTextFont.Name := 'Google Sans';
+  FFluiDatePickerPREVIEW.HelperTextFont.Size := 8;
+  FFluiDatePickerPREVIEW.Mode := dpmSingle;
+  FFluiDatePickerPREVIEW.LabelCaption := 'Data de Agendamento';
+  FFluiDatePickerPREVIEW.Placeholder := 'Selecione uma data...';
+  FFluiDatePickerPREVIEW.EnabledHelperText := True;
+  FFluiDatePickerPREVIEW.HelperText := 'Clique no mês/ano do calendário para navegação rápida.';
+  FFluiDatePickerPREVIEW.IconPosition := cipLeft;
+  FFluiDatePickerPREVIEW.AllowNull := True;
+  FFluiDatePickerPREVIEW.OnChange := PickerChange;
+  FFluiDatePickerPREVIEW.OnRangeChange := PickerRangeChange;
+  FFluiDatePickerPREVIEW.OnPopupOpen := PickerPopupOpen;
+  FFluiDatePickerPREVIEW.OnPopupClose := PickerPopupClose;
+  FFluiDatePickerPREVIEW.OnDateDisabled := PickerDateDisabled;
+
+  // Demonstração rápida: Modo Período (dpmRange)
+  FPickerRangeQuick := TFluiDatePicker.Create(Self);
+  FPickerRangeQuick.Parent := pnlPreviewContainer;
+  FPickerRangeQuick.Name := 'PickerRangeQuick';
+  FPickerRangeQuick.SetBounds(40, 212, 410, 84);
+  FPickerRangeQuick.Anchors := [akLeft, akTop, akRight];
+  FPickerRangeQuick.ParentColor := True;
+  FPickerRangeQuick.Font.Name := 'Google Sans';
+  FPickerRangeQuick.Font.Size := 9;
+  FPickerRangeQuick.LabelFont.Name := 'Google Sans';
+  FPickerRangeQuick.HelperTextFont.Name := 'Google Sans';
+  FPickerRangeQuick.Mode := dpmRange;
+  FPickerRangeQuick.LabelCaption := 'Período da Reserva (dpmRange)';
+  FPickerRangeQuick.Placeholder := 'Data inicial - Data final';
+  FPickerRangeQuick.EnabledHelperText := True;
+  FPickerRangeQuick.HelperText := 'Selecione duas datas para formar o intervalo com faixa suave.';
+  FPickerRangeQuick.IconPosition := cipRight;
+  FPickerRangeQuick.FocusedColor := COLOR_BLUE_600;
+  FPickerRangeQuick.AccentColor := COLOR_BLUE_600;
+  FPickerRangeQuick.RangeFillColor := COLOR_BLUE_50;
+  FPickerRangeQuick.TodayRingColor := COLOR_BLUE_600;
+  FPickerRangeQuick.OnChange := PickerChange;
+  FPickerRangeQuick.OnRangeChange := PickerRangeChange;
+  FPickerRangeQuick.OnPopupOpen := PickerPopupOpen;
+  FPickerRangeQuick.OnPopupClose := PickerPopupClose;
+  FPickerRangeQuick.OnDateDisabled := PickerDateDisabled;
+
+  // Demonstração rápida: Modo Data e Hora (dpmDateTime)
+  FPickerDateTimeQuick := TFluiDatePicker.Create(Self);
+  FPickerDateTimeQuick.Parent := pnlPreviewContainer;
+  FPickerDateTimeQuick.Name := 'PickerDateTimeQuick';
+  FPickerDateTimeQuick.SetBounds(40, 312, 410, 84);
+  FPickerDateTimeQuick.Anchors := [akLeft, akTop, akRight];
+  FPickerDateTimeQuick.ParentColor := True;
+  FPickerDateTimeQuick.Font.Name := 'Google Sans';
+  FPickerDateTimeQuick.Font.Size := 9;
+  FPickerDateTimeQuick.LabelFont.Name := 'Google Sans';
+  FPickerDateTimeQuick.HelperTextFont.Name := 'Google Sans';
+  FPickerDateTimeQuick.Mode := dpmDateTime;
+  FPickerDateTimeQuick.LabelCaption := 'Compromisso com Horário (dpmDateTime)';
+  FPickerDateTimeQuick.Placeholder := 'Selecione data e horário...';
+  FPickerDateTimeQuick.EnabledHelperText := True;
+  FPickerDateTimeQuick.HelperText := 'Ajuste hora e minuto com +/- ou scroll do mouse e clique em Aplicar.';
+  FPickerDateTimeQuick.IconPosition := cipLeft;
+  FPickerDateTimeQuick.FirstDayOfWeek := fdwMonday;
+  FPickerDateTimeQuick.FocusedColor := COLOR_EMERALD;
+  FPickerDateTimeQuick.AccentColor := COLOR_EMERALD;
+  FPickerDateTimeQuick.TodayRingColor := COLOR_EMERALD;
+  FPickerDateTimeQuick.Date := Now;
+  FPickerDateTimeQuick.OnChange := PickerChange;
+  FPickerDateTimeQuick.OnPopupOpen := PickerPopupOpen;
+  FPickerDateTimeQuick.OnPopupClose := PickerPopupClose;
+  FPickerDateTimeQuick.OnDateDisabled := PickerDateDisabled;
+end;
+
+procedure TFormDemo.SyncControlsFromPreview;
+begin
+  cbbMode.ItemIndex := Integer(FFluiDatePickerPREVIEW.Mode);
+  tbarRounding.Position := FFluiDatePickerPREVIEW.Rounding;
+  lbTitleRounding.Caption := 'Arredondamento: ' + IntToStr(FFluiDatePickerPREVIEW.Rounding);
+  tbarPopupRounding.Position := FFluiDatePickerPREVIEW.PopupRounding;
+  lbTitlePopupRounding.Caption := 'Arredondamento Popup: ' + IntToStr(FFluiDatePickerPREVIEW.PopupRounding);
+  cbbFirstDay.ItemIndex := Integer(FFluiDatePickerPREVIEW.FirstDayOfWeek);
+  cbbIconPos.ItemIndex := Integer(FFluiDatePickerPREVIEW.IconPosition);
+  chkShowIcon.Checked := FFluiDatePickerPREVIEW.ShowIcon;
+
+  cbbTheme.ItemIndex := 0;
+  cbBgColor.Selected := FFluiDatePickerPREVIEW.BackgroundColor;
+  cbBorderColor.Selected := FFluiDatePickerPREVIEW.BorderColor;
+  cbFocusedColor.Selected := FFluiDatePickerPREVIEW.FocusedColor;
+  cbAccentColor.Selected := FFluiDatePickerPREVIEW.AccentColor;
+
+  chkDisableWeekends.Checked := FFluiDatePickerPREVIEW.DisableWeekends;
+  chkMinMax.Checked := False;
+  chkCustomDisable15.Checked := False;
+  chkAllowNull.Checked := FFluiDatePickerPREVIEW.AllowNull;
+  chkReadOnly.Checked := FFluiDatePickerPREVIEW.ReadOnly;
+
+  edtLabelCaption.Text := FFluiDatePickerPREVIEW.LabelCaption;
+  edtPlaceholder.Text := FFluiDatePickerPREVIEW.Placeholder;
+  chkHelperVisible.Checked := FFluiDatePickerPREVIEW.EnabledHelperText;
+  edtHelperText.Text := FFluiDatePickerPREVIEW.HelperText;
+  cbbHelperAlign.ItemIndex := Integer(FFluiDatePickerPREVIEW.HelperTextAlignment);
+end;
+
+procedure TFormDemo.ApplyThemePreset(AIndex: Integer);
 var
   LAccent: TColor;
   LRangeFill: TColor;
@@ -196,27 +401,185 @@ begin
     end;
   end;
 
-  FPickerSingle.AccentColor := LAccent;
-  FPickerSingle.FocusedColor := LAccent;
-  FPickerSingle.RangeFillColor := LRangeFill;
-  FPickerSingle.TodayRingColor := LTodayRing;
+  FUpdatingControls := True;
+  try
+    cbFocusedColor.Selected := LAccent;
+    cbAccentColor.Selected := LAccent;
+  finally
+    FUpdatingControls := False;
+  end;
 
-  FPickerRange.AccentColor := LAccent;
-  FPickerRange.FocusedColor := LAccent;
-  FPickerRange.RangeFillColor := LRangeFill;
-  FPickerRange.TodayRingColor := LTodayRing;
+  FFluiDatePickerPREVIEW.AccentColor := LAccent;
+  FFluiDatePickerPREVIEW.FocusedColor := LAccent;
+  FFluiDatePickerPREVIEW.RangeFillColor := LRangeFill;
+  FFluiDatePickerPREVIEW.TodayRingColor := LTodayRing;
 
-  FPickerDateTime.AccentColor := LAccent;
-  FPickerDateTime.FocusedColor := LAccent;
-  FPickerDateTime.RangeFillColor := LRangeFill;
-  FPickerDateTime.TodayRingColor := LTodayRing;
-
-  LogEvent('Tema aplicado: ' + CmbTheme.Text);
+  LogEvent('Paleta aplicada no preview: ' + cbbTheme.Text);
 end;
 
 procedure TFormDemo.LogEvent(const AText: string);
 begin
   MemoLog.Lines.Add(Format('[%s] %s', [FormatDateTime('hh:nn:ss', Now), AText]));
+end;
+
+procedure TFormDemo.cbbModeChange(Sender: TObject);
+begin
+  if FUpdatingControls then
+    Exit;
+
+  FFluiDatePickerPREVIEW.Mode := TFluiDatePickerMode(cbbMode.ItemIndex);
+  LogEvent('Modo do preview alterado para: ' + cbbMode.Text);
+end;
+
+procedure TFormDemo.tbarRoundingChange(Sender: TObject);
+begin
+  if FUpdatingControls then
+    Exit;
+
+  lbTitleRounding.Caption := 'Arredondamento: ' + IntToStr(tbarRounding.Position);
+  FFluiDatePickerPREVIEW.Rounding := tbarRounding.Position;
+end;
+
+procedure TFormDemo.tbarPopupRoundingChange(Sender: TObject);
+begin
+  if FUpdatingControls then
+    Exit;
+
+  lbTitlePopupRounding.Caption := 'Arredondamento Popup: ' + IntToStr(tbarPopupRounding.Position);
+  FFluiDatePickerPREVIEW.PopupRounding := tbarPopupRounding.Position;
+end;
+
+procedure TFormDemo.cbbFirstDayChange(Sender: TObject);
+var
+  LFirst: TFluiFirstDayOfWeek;
+begin
+  if FUpdatingControls then
+    Exit;
+
+  LFirst := TFluiFirstDayOfWeek(cbbFirstDay.ItemIndex);
+  FFluiDatePickerPREVIEW.FirstDayOfWeek := LFirst;
+  FPickerRangeQuick.FirstDayOfWeek := LFirst;
+  FPickerDateTimeQuick.FirstDayOfWeek := LFirst;
+  LogEvent('Primeiro dia da semana: ' + cbbFirstDay.Text);
+end;
+
+procedure TFormDemo.IconConfigChange(Sender: TObject);
+begin
+  if FUpdatingControls then
+    Exit;
+
+  FFluiDatePickerPREVIEW.ShowIcon := chkShowIcon.Checked;
+  FFluiDatePickerPREVIEW.IconPosition := TFluiCalendarIconPosition(cbbIconPos.ItemIndex);
+  cbbIconPos.Enabled := chkShowIcon.Checked;
+end;
+
+procedure TFormDemo.cbbThemeChange(Sender: TObject);
+begin
+  if FUpdatingControls then
+    Exit;
+
+  ApplyThemePreset(cbbTheme.ItemIndex);
+end;
+
+procedure TFormDemo.ColorConfigChange(Sender: TObject);
+begin
+  if FUpdatingControls then
+    Exit;
+
+  FFluiDatePickerPREVIEW.BackgroundColor := cbBgColor.Selected;
+  FFluiDatePickerPREVIEW.BorderColor := cbBorderColor.Selected;
+  FFluiDatePickerPREVIEW.FocusedColor := cbFocusedColor.Selected;
+  FFluiDatePickerPREVIEW.AccentColor := cbAccentColor.Selected;
+end;
+
+procedure TFormDemo.RestrictionsChange(Sender: TObject);
+var
+  LMin, LMax: TDateTime;
+begin
+  if FUpdatingControls then
+    Exit;
+
+  if chkMinMax.Checked then
+  begin
+    LMin := Date - 7;
+    LMax := Date + 30;
+  end
+  else
+  begin
+    LMin := 0;
+    LMax := 0;
+  end;
+
+  FFluiDatePickerPREVIEW.DisableWeekends := chkDisableWeekends.Checked;
+  FFluiDatePickerPREVIEW.MinDate := LMin;
+  FFluiDatePickerPREVIEW.MaxDate := LMax;
+  FFluiDatePickerPREVIEW.AllowNull := chkAllowNull.Checked;
+  FFluiDatePickerPREVIEW.ReadOnly := chkReadOnly.Checked;
+
+  FPickerRangeQuick.DisableWeekends := chkDisableWeekends.Checked;
+  FPickerRangeQuick.MinDate := LMin;
+  FPickerRangeQuick.MaxDate := LMax;
+  FPickerRangeQuick.AllowNull := chkAllowNull.Checked;
+
+  FPickerDateTimeQuick.DisableWeekends := chkDisableWeekends.Checked;
+  FPickerDateTimeQuick.MinDate := LMin;
+  FPickerDateTimeQuick.MaxDate := LMax;
+  FPickerDateTimeQuick.AllowNull := chkAllowNull.Checked;
+
+  LogEvent('Restrições atualizadas (Finais de semana=' +
+    BoolToStr(chkDisableWeekends.Checked, True) + ', Mín/Máx=' +
+    BoolToStr(chkMinMax.Checked, True) + ', Dia 15=' +
+    BoolToStr(chkCustomDisable15.Checked, True) + ').');
+end;
+
+procedure TFormDemo.TextConfigChange(Sender: TObject);
+begin
+  if FUpdatingControls then
+    Exit;
+
+  FFluiDatePickerPREVIEW.LabelCaption := edtLabelCaption.Text;
+  FFluiDatePickerPREVIEW.Placeholder := edtPlaceholder.Text;
+  FFluiDatePickerPREVIEW.EnabledHelperText := chkHelperVisible.Checked;
+  FFluiDatePickerPREVIEW.HelperText := edtHelperText.Text;
+  FFluiDatePickerPREVIEW.HelperTextAlignment := TAlignment(cbbHelperAlign.ItemIndex);
+
+  edtHelperText.Enabled := chkHelperVisible.Checked;
+  cbbHelperAlign.Enabled := chkHelperVisible.Checked;
+end;
+
+procedure TFormDemo.btnSetTodayClick(Sender: TObject);
+begin
+  if FFluiDatePickerPREVIEW.Mode = dpmDateTime then
+    FFluiDatePickerPREVIEW.Date := Now
+  else if FFluiDatePickerPREVIEW.Mode = dpmRange then
+  begin
+    FFluiDatePickerPREVIEW.Date := Date;
+    FFluiDatePickerPREVIEW.EndDate := Date + 5;
+  end
+  else
+    FFluiDatePickerPREVIEW.Date := Date;
+
+  FPickerRangeQuick.Date := Date;
+  FPickerRangeQuick.EndDate := Date + 7;
+  FPickerDateTimeQuick.Date := Now;
+  LogEvent('Datas preenchidas com a data atual (Hoje / Hoje+7 / Agora).');
+end;
+
+procedure TFormDemo.btnClearAllClick(Sender: TObject);
+begin
+  FFluiDatePickerPREVIEW.Clear;
+  FPickerRangeQuick.Clear;
+  FPickerDateTimeQuick.Clear;
+end;
+
+procedure TFormDemo.btnOpenPopupClick(Sender: TObject);
+begin
+  FFluiDatePickerPREVIEW.OpenPopup;
+end;
+
+procedure TFormDemo.btnClearLogClick(Sender: TObject);
+begin
+  MemoLog.Clear;
 end;
 
 procedure TFormDemo.PickerChange(Sender: TObject);
@@ -240,7 +603,7 @@ begin
   if LPicker.IsEmpty then
     LogEvent(Format('OnRangeChange (%s): <limpo>', [LPicker.Name]))
   else
-    LogEvent(Format('OnRangeChange (%s): %s ate %s (%d dia(s))', [
+    LogEvent(Format('OnRangeChange (%s): %s até %s (%d dia(s))', [
       LPicker.Name,
       FormatDateTime('dd/mm/yyyy', AStartDate),
       FormatDateTime('dd/mm/yyyy', AEndDate),
@@ -260,98 +623,8 @@ end;
 
 procedure TFormDemo.PickerDateDisabled(Sender: TObject; ADate: TDateTime; var ADisabled: Boolean);
 begin
-  if ChkCustomDisable15.Checked and (DayOf(ADate) = 15) then
+  if chkCustomDisable15.Checked and (DayOf(ADate) = 15) then
     ADisabled := True;
-end;
-
-procedure TFormDemo.ChkDisableWeekendsClick(Sender: TObject);
-begin
-  FPickerSingle.DisableWeekends := ChkDisableWeekends.Checked;
-  FPickerRange.DisableWeekends := ChkDisableWeekends.Checked;
-  FPickerDateTime.DisableWeekends := ChkDisableWeekends.Checked;
-  LogEvent('DisableWeekends = ' + BoolToStr(ChkDisableWeekends.Checked, True));
-end;
-
-procedure TFormDemo.ChkMinMaxClick(Sender: TObject);
-var
-  LMin, LMax: TDateTime;
-begin
-  if ChkMinMax.Checked then
-  begin
-    LMin := Date - 7;
-    LMax := Date + 30;
-    LogEvent(Format('MinDate=%s, MaxDate=%s', [
-      FormatDateTime('dd/mm/yyyy', LMin),
-      FormatDateTime('dd/mm/yyyy', LMax)
-    ]));
-  end
-  else
-  begin
-    LMin := 0;
-    LMax := 0;
-    LogEvent('Limites MinDate/MaxDate removidos');
-  end;
-
-  FPickerSingle.MinDate := LMin;
-  FPickerSingle.MaxDate := LMax;
-  FPickerRange.MinDate := LMin;
-  FPickerRange.MaxDate := LMax;
-  FPickerDateTime.MinDate := LMin;
-  FPickerDateTime.MaxDate := LMax;
-end;
-
-procedure TFormDemo.ChkCustomDisable15Click(Sender: TObject);
-begin
-  LogEvent('OnDateDisabled (bloquear dia 15) = ' + BoolToStr(ChkCustomDisable15.Checked, True));
-end;
-
-procedure TFormDemo.ChkStartMondayClick(Sender: TObject);
-var
-  LFirst: TFluiFirstDayOfWeek;
-begin
-  if ChkStartMonday.Checked then
-    LFirst := fdwMonday
-  else
-    LFirst := fdwSunday;
-
-  FPickerSingle.FirstDayOfWeek := LFirst;
-  FPickerRange.FirstDayOfWeek := LFirst;
-  FPickerDateTime.FirstDayOfWeek := LFirst;
-  LogEvent('FirstDayOfWeek atualizado');
-end;
-
-procedure TFormDemo.ChkAllowNullClick(Sender: TObject);
-begin
-  FPickerSingle.AllowNull := ChkAllowNull.Checked;
-  FPickerRange.AllowNull := ChkAllowNull.Checked;
-  FPickerDateTime.AllowNull := ChkAllowNull.Checked;
-  LogEvent('AllowNull = ' + BoolToStr(ChkAllowNull.Checked, True));
-end;
-
-procedure TFormDemo.CmbThemeChange(Sender: TObject);
-begin
-  ApplyTheme(CmbTheme.ItemIndex);
-end;
-
-procedure TFormDemo.BtnSetTodayClick(Sender: TObject);
-begin
-  FPickerSingle.Date := Date;
-  FPickerRange.Date := Date;
-  FPickerRange.EndDate := Date + 5;
-  FPickerDateTime.Date := Now;
-  LogEvent('Datas definidas para Hoje / Hoje+5 / Agora');
-end;
-
-procedure TFormDemo.BtnClearAllClick(Sender: TObject);
-begin
-  FPickerSingle.Clear;
-  FPickerRange.Clear;
-  FPickerDateTime.Clear;
-end;
-
-procedure TFormDemo.BtnClearLogClick(Sender: TObject);
-begin
-  MemoLog.Clear;
 end;
 
 end.

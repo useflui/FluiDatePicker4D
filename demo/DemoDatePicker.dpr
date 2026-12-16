@@ -1,8 +1,10 @@
-program DemoDatePicker;
+﻿program DemoDatePicker;
 
 uses
   Vcl.Forms,
   UFormDemo in 'UFormDemo.pas' {FormDemo};
+
+{$R DemoDatePicker.res}
 
 begin
   Application.Initialize;
