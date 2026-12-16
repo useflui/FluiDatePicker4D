@@ -1,0 +1,41 @@
+# Delphi compiled artifacts & build outputs
+build/
+*.dcu
+*.bpl
+*.dcp
+*.exe
+*.dll
+*.map
+*.drc
+*.rsm
+*.tds
+*.stat
+*.dsk
+*.local
+*.identcache
+*.tvsconfig
+*.otares
+*.deployproj
+*.cfg
+*.dof
+
+# Delphi IDE backup folders
+__history/
+__recovery/
+
+# Platform output folders
+Win32/
+Win64/
+demo/Win32/
+demo/Win64/
+demo/__history/
+demo/__recovery/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+
+# Keep compiled component package resource
+!FluiDatePicker4D.res
